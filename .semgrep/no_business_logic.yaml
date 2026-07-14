@@ -1,0 +1,19 @@
+rules:
+  - id: no-business-logic-outside-policy-rules
+    patterns:
+      - pattern-either:
+          # Matches definitions of claim validation functions outside src/core/policy/
+          - pattern: |
+              def validate_claim(...):
+                  ...
+          - pattern: |
+              def check_policy(...):
+                  ...
+    paths:
+      exclude:
+        - "src/core/policy/**"
+        - "tests/**"
+    message: "Hardcoded business validation rules and policies must reside only under src/core/policy/ or src/core/policy/rules/."
+    severity: ERROR
+    languages:
+      - python

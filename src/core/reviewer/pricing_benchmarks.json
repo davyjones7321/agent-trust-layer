@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "source": "PLACEHOLDER — not real CPT/HCPCS reference data",
+    "note": "All numeric ranges are approximate estimates for development/eval only. Must be replaced with verified reference data before production use."
+  },
+  "99213": {"description": "Office visit, established patient, low complexity", "min": "75.00", "max": "250.00"},
+  "99214": {"description": "Office visit, established patient, moderate complexity", "min": "100.00", "max": "350.00"},
+  "99285": {"description": "Emergency department visit, high severity", "min": "500.00", "max": "8000.00"},
+  "99291": {"description": "Critical care, first 30-74 minutes", "min": "500.00", "max": "10000.00"},
+  "99381": {"description": "Well-child infant evaluation", "min": "100.00", "max": "400.00"},
+  "59400": {"description": "Routine obstetric care and vaginal delivery", "min": "3000.00", "max": "15000.00"},
+  "55800": {"description": "Prostatectomy / prostate biopsy", "min": "200.00", "max": "2000.00"},
+  "97110": {"description": "Physical therapy, per 15-minute unit", "min": "30.00", "max": "200.00"},
+  "90686": {"description": "Influenza vaccine injection", "min": "20.00", "max": "150.00"},
+  "10060": {"description": "Drainage of abscess, simple", "min": "100.00", "max": "500.00"},
+  "D7140": {"description": "Extraction of erupted tooth", "min": "100.00", "max": "800.00"},
+  "E0601": {"description": "CPAP device rental, per month", "min": "50.00", "max": "200.00"},
+  "G0424": {"description": "Pulmonary rehabilitation", "min": "100.00", "max": "600.00"}
+}

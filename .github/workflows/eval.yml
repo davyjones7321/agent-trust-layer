@@ -1,0 +1,39 @@
+name: Eval — Reviewer Calibration
+
+# This workflow gates changes to reviewer and policy calibration.
+# It runs the eval test suite whenever reviewer/ or policy/ files change.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/core/reviewer/**"
+      - "src/core/policy/**"
+      - "tests/eval/**"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/core/reviewer/**"
+      - "src/core/policy/**"
+      - "tests/eval/**"
+
+jobs:
+  eval-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e '.[dev]'
+
+      - name: Run eval tests
+        run: pytest tests/eval/ -v

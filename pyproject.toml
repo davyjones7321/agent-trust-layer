@@ -1,0 +1,71 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agent-trust-layer"
+version = "0.1.0"
+description = "Enterprise infrastructure that sits between AI agents and real-world systems to verify, audit, and govern agent actions."
+requires-python = ">= 3.11"
+readme = "README.md"
+license = { text = "MIT" }
+
+dependencies = [
+    "fastapi >= 0.139.0",
+    "uvicorn >= 0.51.0",
+    "asyncpg >= 0.29.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest >= 9.1.1",
+    "pytest-cov >= 7.1.0",
+    "ruff >= 0.15.21",
+    "mypy >= 2.2.0",
+    "hypothesis >= 6.156.6",
+    "semgrep >= 1.169.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/core"]
+
+# ---------------------------------------------------------------------------
+# Ruff
+# ---------------------------------------------------------------------------
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "N",    # pep8-naming
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "SIM",  # flake8-simplify
+    "TCH",  # flake8-type-checking
+    "RUF",  # ruff-specific rules
+]
+ignore = [
+    "TC003",  # stdlib imports used at runtime by dataclasses — can't move to TYPE_CHECKING
+]
+
+# ---------------------------------------------------------------------------
+# Mypy
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+
+# ---------------------------------------------------------------------------
+# Pytest
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]

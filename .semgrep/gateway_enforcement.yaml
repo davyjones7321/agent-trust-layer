@@ -1,0 +1,24 @@
+rules:
+  - id: gateway-bypass
+    patterns:
+      - pattern-either:
+          # Matches generic imports of the adapters package or any module/class within it
+          - pattern: import src.core.interception.adapters
+          - pattern: import src.core.interception.adapters.$X
+          - pattern: from src.core.interception.adapters import $ANY
+          - pattern: from src.core.interception.adapters import *
+          - pattern: from src.core.interception.adapters.$X import $ANY
+          - pattern: from src.core.interception.adapters.$X import *
+          # Specific adapter instantiations (add new adapter classes here)
+          - pattern: ClaimsSystemAdapter(...)
+          - pattern: ERPAdapter(...)
+          - pattern: BaseAdapter(...)
+    paths:
+      exclude:
+        - "src/core/interception/gateway.py"
+        - "src/core/interception/adapters/**"
+        - "tests/**"
+    message: "Direct imports or execution of systems-of-record adapters are forbidden. All actions must flow through interception/gateway.py."
+    severity: ERROR
+    languages:
+      - python
