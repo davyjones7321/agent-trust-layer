@@ -15,7 +15,7 @@ import pytest
 
 from src.core.interception.adapters.claims_system import ClaimsSystemAdapter
 from src.core.interception.gateway import AgentAction, process_action
-from src.core.ledger.store import DATABASE_URL, get_pool, truncate_ledger, verify_chain
+from src.core.ledger.store import DATABASE_URL, get_pool, truncate_ledger, verify_chain, close_pool
 from tests.integration.mock_systems.claims import MockClaimsSystem
 
 # Current date injected for test stability
@@ -46,6 +46,7 @@ async def clean_ledger_and_assert() -> AsyncGenerator[None, None]:
         count = await conn.fetchval("SELECT COUNT(*) FROM audit_records")
         assert count > 0, "No audit record was written during the E2E test execution"
     assert await verify_chain() is True
+    await close_pool()
 
 
 @pytest.fixture
@@ -73,6 +74,12 @@ async def test_e2e_success_path(
             "policy_id": "POL-ACTIVE",
             "amount": "150.00",
             "date_of_service": "2026-07-10",
+            "patient_id": "PAT-001",
+            "patient_gender": "Male",
+            "patient_age": 45,
+            "procedure_code": "99213",
+            "procedure_description": "Standard outpatient office visit",
+            "provider_id": "PROV-101",
         },
     )
 

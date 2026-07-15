@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass, field
+from datetime import date as date_type
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
@@ -147,6 +148,18 @@ def _check_pricing(payload: dict[str, Any]) -> tuple[list[str], bool]:
     return findings, True
 
 
+def _normalize_date(value: Any) -> date_type | None:
+    """Normalize a date value to a date object, handling strings."""
+    if isinstance(value, date_type):
+        return value
+    if isinstance(value, str):
+        try:
+            return date_type.fromisoformat(value)
+        except ValueError:
+            return None
+    return None
+
+
 def _check_temporal_geographic(
     payload: dict[str, Any],
     history: list[HistoricalClaim],
@@ -157,10 +170,10 @@ def _check_temporal_geographic(
     a same-day/different-location heuristic, not true temporal infeasibility.
     """
     findings: list[str] = []
-    dos = payload.get("date_of_service")
+    dos = _normalize_date(payload.get("date_of_service"))
     location = payload.get("location")
 
-    if not dos or not location:
+    if dos is None or not location:
         return findings
 
     for past in history:
@@ -186,7 +199,7 @@ def _check_duplicates(
     findings: list[str] = []
     proc_code = str(payload.get("procedure_code", ""))
     provider_id = str(payload.get("provider_id", ""))
-    dos = payload.get("date_of_service")
+    dos = _normalize_date(payload.get("date_of_service"))
     amount = payload.get("amount")
 
     if isinstance(amount, str):

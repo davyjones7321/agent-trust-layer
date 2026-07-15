@@ -1,7 +1,7 @@
 """Ledger integrity tests including tamper-detection, concurrency, and serialization."""
 
-from __future__ import annotations
-
+import json
+from collections.abc import AsyncGenerator
 import uuid
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -17,6 +17,7 @@ from src.core.ledger.store import (
     get_pool,
     truncate_ledger,
     verify_chain,
+    close_pool,
 )
 
 
@@ -33,11 +34,13 @@ async def is_postgres_available() -> bool:
 
 
 @pytest.fixture(autouse=True)
-async def clean_ledger() -> None:
+async def clean_ledger() -> AsyncGenerator[None, None]:
     """Fixture to ensure a clean database state for each test run."""
     if not await is_postgres_available():
         pytest.skip("Postgres is not running. Start Docker Desktop and run docker-compose up.")
     await truncate_ledger()
+    yield
+    await close_pool()
 
 
 @pytest.mark.anyio
@@ -202,9 +205,8 @@ async def test_ledger_typed_serialization_and_stability() -> None:
     h_init = record.calculate_hash()
     assert isinstance(h_init, str)
 
-    # Write to database
+    # Write to database (this sets the actual previous_hash in the DB)
     h_stored = await append_record(record)
-    assert h_init == h_stored
 
     # Retrieve from database
     pool = await get_pool()
@@ -214,6 +216,26 @@ async def test_ledger_typed_serialization_and_stability() -> None:
         )
 
     assert row is not None
+
+    # Reconstruct from DB row to prove stable round-trip hashing
+    original_payload_retrieved = json.loads(row["original_payload"])
+    reconstructed = AuditRecord(
+        record_id=row["record_id"],
+        action_id=row["action_id"],
+        timestamp=row["timestamp"],
+        original_payload={
+            "policy_id": original_payload_retrieved["policy_id"],
+            "amount": Decimal(original_payload_retrieved["amount"]),
+            "date_of_service": date.fromisoformat(original_payload_retrieved["date_of_service"]),
+        },
+        decision=GatewayDecision(row["decision"]),
+        previous_hash=row["previous_hash"],
+    )
+
+    # Recalculate hash of reconstructed record and assert it equals the stored signature
+    h_recalculated = reconstructed.calculate_hash()
+    assert h_recalculated == row["record_hash"]
+    assert h_recalculated == h_stored
 
     # Prove round-trip hash stability by verifying chain
     assert await verify_chain() is True

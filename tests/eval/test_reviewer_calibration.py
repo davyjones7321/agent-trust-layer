@@ -17,10 +17,14 @@ from __future__ import annotations
 import json
 import os
 from collections import defaultdict
+from datetime import date
+from decimal import Decimal
 from typing import Any
 
 import pytest
 
+from src.core.interception.gateway import HistoricalClaim
+from src.core.ledger.models import GatewayDecision
 from src.core.reviewer.adversarial import review_action
 
 CLASSES = ["approve", "flag", "block"]
@@ -83,22 +87,42 @@ async def test_reviewer_calibration_metrics() -> None:
     )
 
     print("\n--- Reviewer Calibration Details ---")
+    misses = []
     for i, case in enumerate(cases):
+        case_id = case.get("case_id", f"case-{i+1:02d}")
         payload = case["payload"]
         expected = case["expected_verdict"]
 
-        verdict_obj = await review_action(payload, history=[])
+        # Build per-case history from dataset (empty list if not provided)
+        raw_history = case.get("history", [])
+        history: list[HistoricalClaim] = []
+        for h in raw_history:
+            history.append(
+                HistoricalClaim(
+                    claim_id=h["claim_id"],
+                    policy_id=h["policy_id"],
+                    amount=Decimal(h["amount"]),
+                    date_of_service=date.fromisoformat(h["date_of_service"]),
+                    procedure_code=h["procedure_code"],
+                    provider_id=h["provider_id"],
+                    location=h.get("location"),
+                    decision=GatewayDecision(h["decision"]),
+                )
+            )
+
+        verdict_obj = await review_action(payload, history=history)
         predicted = verdict_obj.verdict
 
         confusion[expected][predicted] += 1
 
         match_str = "OK" if expected == predicted else "FAIL"
-        desc = case["description"]
+        if expected != predicted:
+            misses.append((case_id, expected, predicted, case["description"]))
+
         print(
-            f"Case {i + 1:02d} [{match_str}]: "
+            f"Case [{match_str}] {case_id:<45s} | "
             f"Expected={expected:7s} | "
-            f"Predicted={predicted:7s} | "
-            f"{desc}"
+            f"Predicted={predicted:7s}"
         )
 
     # Compute per-class metrics
@@ -109,6 +133,14 @@ async def test_reviewer_calibration_metrics() -> None:
     critical_approve_as_block = confusion["approve"]["block"]
     critical_block_as_approve = confusion["block"]["approve"]
     critical_misses = critical_approve_as_block + critical_block_as_approve
+
+    # --- Print misses details ---
+    print("\n--- Calibration Misses Details ---")
+    if not misses:
+        print("  No mismatches detected!")
+    else:
+        for m in misses:
+            print(f"  Case: {m[0]:<45s} | Expected: {m[1]:7s} | Predicted: {m[2]:7s} | {m[3]}")
 
     # --- Print confusion matrix ---
     print("\n--- 3x3 Confusion Matrix (rows=expected, cols=predicted) ---")
